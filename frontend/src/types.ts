@@ -1,0 +1,76 @@
+export interface Team {
+  id: string;
+  name: string;
+  color: string;
+  bg: string;
+  dot: string;
+  leader?: string;
+  members?: string[];
+}
+
+export interface Zone {
+  id: string;
+  team: string | null;
+  status: ZoneStatus;
+  output: number;
+  efficiency: number;
+  temp: number;
+  lastCheck: string;
+  notes: string;
+  panels: number;
+}
+
+export type ZoneStatus = 'active' | 'assigned' | 'maintenance' | 'offline' | 'unassigned';
+
+/** Interactive map pin — area deployment with team + table counts */
+export interface AreaPin {
+  id: string;
+  x: number;
+  y: number;
+  area: number;
+  teamName: string;
+  teamLeader: string;
+  members: string[];
+  totalTables: number;
+  tablesL: number;
+  tablesS: number;
+}
+
+export type AppMode = 'admin' | 'user';
+export type TableMode = 'summary' | 'detail';
+export type UserView = 'map' | 'table';
+
+/** Fields extracted from OCR (area deployment sheet). */
+export interface OcrExtractedPin {
+  rawText: string;
+  confidence?: number;
+  area?: number;
+  teamName?: string;
+  teamLeader?: string;
+  members?: string[];
+  totalTables?: number;
+  tablesL?: number;
+  tablesS?: number;
+}
+
+export interface AppState {
+  mode: AppMode;
+  tableMode: TableMode;
+  userView: UserView;
+  pinMode: boolean;
+  selectMode: boolean;
+  selectedZone: string | null;
+  selectedPinId: string | null;
+  adminLegendOpen: boolean;
+  userLegendOpen: boolean;
+  zones: Record<string, Zone>;
+  pins: AreaPin[];
+  uploadedImageData: string | null;
+  uploadedFileName: string | null;
+  ocrProcessing: boolean;
+  ocrProgress: number;
+  ocrStatus: string;
+  ocrModalOpen: boolean;
+  ocrResult: OcrExtractedPin | null;
+  ocrPreviewImage: string | null;
+}

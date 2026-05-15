@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SolarTrack - Interactive solar panel management with SVG mapping, team assignment, and zone monitoring">
+  <title>SolarTrack Beta — Proof of Concept</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <svg style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+    <defs>
+      <pattern id="grid-bg" width="20" height="20" patternUnits="userSpaceOnUse">
+        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="0.5"/>
+      </pattern>
+    </defs>
+  </svg>
+  <div id="app"></div>
+  <input type="file" id="file-input-map" accept="image/*,.svg,application/pdf,.pdf" style="display:none">
+  <input type="file" id="file-input-ocr" accept="image/*,application/pdf,.pdf" style="display:none">
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

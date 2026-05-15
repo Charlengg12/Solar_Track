@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SolarTrack</string>
+    <string name="title_activity_main">SolarTrack</string>
+    <string name="package_name">com.solartrack.app</string>
+    <string name="custom_url_scheme">com.solartrack.app</string>
+</resources>
