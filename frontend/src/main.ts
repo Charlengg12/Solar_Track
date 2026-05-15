@@ -22,9 +22,10 @@ import {
   setUploadedImage,
   setOcrProcessing,
   openOcrModal,
-  closeOcrModal,
   applyOcrToNewPin,
   updateOcrResult,
+  togglePdfMap,
+  updateTeamName,
 } from './state';
 import { pickMapImageNative, isNativeApp } from './native';
 import { renderAppShell, showToast, attachOcrModalListeners } from './ui';
@@ -85,6 +86,9 @@ function attachEvents(): void {
       case 'toggle-user-legend':
         toggleUserLegend();
         break;
+      case 'toggle-pdf-map':
+        togglePdfMap();
+        break;
       case 'upload':
         triggerFileInput('file-input-map');
         break;
@@ -128,6 +132,23 @@ function attachEvents(): void {
         showToast('Area pin removed');
         break;
       }
+    }
+  });
+
+  app.addEventListener('blur', (e: Event) => {
+    const target = e.target as HTMLElement;
+    if (target.dataset.teamEdit) {
+      const teamId = target.dataset.teamEdit;
+      const newName = target.textContent?.trim() || 'Team';
+      updateTeamName(teamId, newName);
+    }
+  }, true);
+
+  app.addEventListener('keydown', (e: Event) => {
+    const target = e.target as HTMLElement;
+    if (target.dataset.teamEdit && (e as KeyboardEvent).key === 'Enter') {
+      e.preventDefault();
+      target.blur();
     }
   });
 
@@ -275,7 +296,8 @@ async function handleMapFile(file: File): Promise<void> {
     const { dataUrl, kind } = await fileToMapBackground(file);
     setUploadedImage(dataUrl, file.name);
     const label = kind === 'pdf' ? 'PDF page 1' : 'Map';
-    showToast(`${label} "${file.name}" set as background`);
+    showToast(`${label} "${file.name}" set as background. Running OCR scan...`);
+    await handleOcrFile(file);
   } catch (err) {
     showToast(err instanceof Error ? err.message : 'Upload failed');
   }

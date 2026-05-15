@@ -68,9 +68,17 @@ export function renderAdminMap(): void {
   zg.innerHTML = Object.values(state.zones).map(z => renderZoneSVG(z, 540, 275, false)).join('');
   pg.innerHTML = state.pins.map(p => renderAreaPinSVG(p, 1, 1, false)).join('');
 
+  if (state.showPdfMap) {
+    zg.style.display = 'none';
+    pg.style.display = 'none';
+  } else {
+    zg.style.display = 'block';
+    pg.style.display = 'block';
+  }
+
   if (ig) {
     ig.innerHTML = state.uploadedImageData
-      ? `<image href="${state.uploadedImageData}" x="0" y="0" width="540" height="275" opacity="0.25" preserveAspectRatio="xMidYMid slice"/>`
+      ? `<image href="${state.uploadedImageData}" x="0" y="0" width="540" height="275" opacity="${state.showPdfMap ? 1 : 0.25}" preserveAspectRatio="xMidYMid slice" style="display:${state.showPdfMap || state.uploadedImageData ? 'block' : 'none'}"/>`
       : '';
   }
 }

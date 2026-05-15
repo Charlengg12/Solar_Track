@@ -17,6 +17,7 @@ export const state: AppState = {
   pins: initialPins,
   uploadedImageData: null,
   uploadedFileName: null,
+  showPdfMap: false,
   ocrProcessing: false,
   ocrProgress: 0,
   ocrStatus: '',
@@ -152,6 +153,20 @@ export function setOcrProcessing(active: boolean, progress = 0, status = ''): vo
   state.ocrProgress = progress;
   state.ocrStatus = status;
   notify();
+}
+
+export function togglePdfMap(): void {
+  state.showPdfMap = !state.showPdfMap;
+  notify();
+}
+
+import { getTeam } from './data';
+export function updateTeamName(id: string, name: string): void {
+  const t = getTeam(id);
+  if (t) {
+    t.name = name;
+    notify();
+  }
 }
 
 export function openOcrModal(result: OcrExtractedPin, previewImage: string | null): void {

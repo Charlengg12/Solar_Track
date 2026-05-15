@@ -132,6 +132,7 @@ function renderAdminToolbar(): string {
         <i class="ti ti-hand-click" aria-hidden="true"></i> Select Zone
       </button>
       <div class="spacer"></div>
+      ${state.uploadedImageData ? `<button class="tool-btn ${state.showPdfMap ? 'active-accent' : ''}" data-action="toggle-pdf-map"><i class="ti ti-exchange" aria-hidden="true"></i> ${state.showPdfMap ? 'Show Vector Map' : 'Show PDF Map'}</button>` : ''}
       <button class="tool-btn" data-action="toggle-admin-legend">
         <i class="ti ti-list-details" aria-hidden="true"></i> Legend
       </button>
@@ -221,7 +222,7 @@ function renderSidebar(): string {
             <div class="team-card" style="background:${t.bg};border:1px solid ${t.color}22">
               <div class="team-header">
                 <div class="team-dot" style="background:${t.color}"></div>
-                <span class="team-name" style="color:${t.color}">${t.name}</span>
+                <span class="team-name" style="color:${t.color}" contenteditable="true" spellcheck="false" data-team-edit="${t.id}">${t.name}</span>
               </div>
               <div class="team-info">${cnt} zones · ${act} active</div>
             </div>`;
