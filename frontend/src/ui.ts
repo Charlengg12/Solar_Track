@@ -44,13 +44,7 @@ export function renderAppShell(): string {
       ${renderAdminToolbar()}
       <div class="map-layout">
         <div class="map-container">
-          <svg id="admin-map" viewBox="0 0 540 275" width="100%" height="275" style="cursor:${state.pinMode ? 'crosshair' : state.selectMode ? 'pointer' : 'default'}">
-            <rect width="540" height="275" fill="#080d18"/>
-            <rect width="540" height="275" fill="url(#grid-bg)"/>
-            <g id="uploaded-img-g"></g>
-            <g id="zones-g"></g>
-            <g id="pins-g"></g>
-          </svg>
+          <div id="admin-map" style="width:100%;height:350px;cursor:${state.pinMode ? 'crosshair' : state.selectMode ? 'pointer' : 'default'}"></div>
           <div id="admin-legend" class="legend-panel" style="display:${state.adminLegendOpen ? 'block' : 'none'}">${legendHTML()}</div>
           ${state.pinMode ? `<div class="mode-indicator pin">Click map to place pin</div>` : ''}
           ${state.selectMode ? `<div class="mode-indicator select">Click a zone to assign team</div>` : ''}
@@ -86,12 +80,7 @@ export function renderAppShell(): string {
         </button>
       </div>
       <div id="uview-map" style="display:${state.userView === 'map' ? 'block' : 'none'};position:relative;">
-        <svg id="user-map" viewBox="0 0 680 370" width="100%" height="370" style="display:block;">
-          <rect width="680" height="370" fill="#080d18"/>
-          <rect width="680" height="370" fill="url(#grid-bg)"/>
-          <g id="u-zones-g"></g>
-          <g id="u-pins-g"></g>
-        </svg>
+        <div id="user-map" style="width:100%;height:450px;display:block;"></div>
         <div id="user-legend" class="legend-panel" style="display:${state.userLegendOpen ? 'block' : 'none'};top:10px;right:10px;">${legendHTML()}</div>
         <div id="u-zone-tip" class="zone-tooltip" style="display:none"></div>
         <div id="u-pin-tip" class="zone-tooltip pin-tooltip" style="display:none"></div>

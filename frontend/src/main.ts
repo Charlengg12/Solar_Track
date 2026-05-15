@@ -1,3 +1,4 @@
+import 'leaflet/dist/leaflet.css';
 import './style.css';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -9,7 +10,6 @@ import {
   togglePinMode,
   toggleSelectMode,
   selectZone,
-  clearSelection,
   assignTeam,
   unassignZone,
   addAreaPin,
@@ -22,6 +22,7 @@ import {
   setUploadedImage,
   setOcrProcessing,
   openOcrModal,
+  closeOcrModal,
   applyOcrToNewPin,
   updateOcrResult,
   togglePdfMap,
@@ -32,10 +33,6 @@ import { renderAppShell, showToast, attachOcrModalListeners } from './ui';
 import {
   renderAdminMap,
   renderUserMap,
-  getSVGCoords,
-  showZoneTooltip,
-  showPinTooltip,
-  hideTooltip,
 } from './map';
 import { renderAllTables } from './table';
 import { getTeam } from './data';
@@ -194,76 +191,14 @@ function attachEvents(): void {
 
   const adminMap = document.getElementById('admin-map');
   if (adminMap) {
-    adminMap.addEventListener('click', (e: Event) => {
-      const me = e as MouseEvent;
-
-      const pinEl = (me.target as Element).closest('[data-pin-id]');
-      if (pinEl && (pinEl as HTMLElement).dataset.context === 'admin') {
-        me.stopPropagation();
-        selectPin((pinEl as HTMLElement).dataset.pinId!);
-        return;
-      }
-
-      if (state.pinMode) {
-        const { x, y } = getSVGCoords('admin-map', me);
-        const pin = addAreaPin(x, y);
-        showToast(`Area ${pin.area} pin placed`);
-        return;
-      }
-
-      const zoneEl = (me.target as Element).closest('[data-zone]');
-      if (zoneEl) {
-        const zoneId = (zoneEl as HTMLElement).dataset.zone!;
-        const ctx = (zoneEl as HTMLElement).dataset.context;
-        if (ctx === 'admin') {
-          me.stopPropagation();
-          selectZone(zoneId);
-        }
-      }
-    });
-
-    adminMap.addEventListener('mouseover', (e: Event) => {
-      if (state.pinMode || state.selectMode) return;
-      const pinEl = (e.target as Element).closest('[data-pin-id]');
-      if (pinEl && (pinEl as HTMLElement).dataset.context === 'admin') {
-        const pin = state.pins.find(p => p.id === (pinEl as HTMLElement).dataset.pinId);
-        if (pin) showPinTooltip('zone-tip', pin, 'admin-map');
-        return;
-      }
-      const zoneEl = (e.target as Element).closest('[data-zone]');
-      if (zoneEl && (zoneEl as HTMLElement).dataset.context === 'admin') {
-        showZoneTooltip('zone-tip', (zoneEl as HTMLElement).dataset.zone!, 'admin-map', 540, 275);
-      }
-    });
-
-    adminMap.addEventListener('mouseout', (e: Event) => {
-      const pinEl = (e.target as Element).closest('[data-pin-id]');
-      const zoneEl = (e.target as Element).closest('[data-zone]');
-      if (pinEl || zoneEl) hideTooltip('zone-tip');
+    adminMap.addEventListener('click', () => {
+      // Zone selection or other admin logic can go here later
     });
   }
 
   const userMap = document.getElementById('user-map');
   if (userMap) {
-    userMap.addEventListener('mouseover', (e: Event) => {
-      const pinEl = (e.target as Element).closest('[data-pin-id]');
-      if (pinEl) {
-        const pin = state.pins.find(p => p.id === (pinEl as HTMLElement).dataset.pinId);
-        if (pin) showPinTooltip('u-pin-tip', pin, 'user-map');
-        return;
-      }
-      const zoneEl = (e.target as Element).closest('[data-zone]');
-      if (zoneEl) {
-        showZoneTooltip('u-zone-tip', (zoneEl as HTMLElement).dataset.zone!, 'user-map', 680, 370);
-      }
-    });
-
-    userMap.addEventListener('mouseout', (e: Event) => {
-      const pinEl = (e.target as Element).closest('[data-pin-id]');
-      const zoneEl = (e.target as Element).closest('[data-zone]');
-      if (pinEl) hideTooltip('u-pin-tip');
-      if (zoneEl) hideTooltip('u-zone-tip');
-    });
+    // User map logic can go here later
   }
 
   bindFileInput('file-input-map', handleMapFile);

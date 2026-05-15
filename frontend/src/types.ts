@@ -67,6 +67,7 @@ export interface AppState {
   pins: AreaPin[];
   uploadedImageData: string | null;
   uploadedFileName: string | null;
+  showPdfMap: boolean;
   ocrProcessing: boolean;
   ocrProgress: number;
   ocrStatus: string;
