@@ -9,12 +9,10 @@ import {
   setUserView,
   togglePinMode,
   toggleSelectMode,
-  selectZone,
   assignTeam,
   unassignZone,
-  addAreaPin,
-  selectPin,
   clearPinSelection,
+  clearSelection,
   updatePin,
   deletePin,
   toggleAdminLegend,
@@ -23,8 +21,7 @@ import {
   setOcrProcessing,
   openOcrModal,
   closeOcrModal,
-  applyOcrToNewPin,
-  updateOcrResult,
+  applyOcrPins,
   togglePdfMap,
   updateTeamName,
 } from './state';
@@ -37,7 +34,7 @@ import {
 import { renderAllTables } from './table';
 import { getTeam } from './data';
 import { fileToMapBackground } from './upload';
-import { fileToOcrImageDataUrl, runOcrOnImage, parsePinFieldsFromOcr, mergeWithTemplate } from './ocr';
+import { fileToOcrImageDataUrl, runOcrOnImage } from './ocr';
 import type { AppMode, TableMode, UserView } from './types';
 
 function render(): void {
@@ -115,6 +112,11 @@ function attachEvents(): void {
       case 'close-ocr-modal':
         closeOcrModal();
         break;
+      case 'ocr-apply': {
+        const pins = applyOcrPins();
+        if (pins.length) showToast(`Created ${pins.length} pins from OCR`);
+        break;
+      }
       case 'ocr-set-background': {
         if (state.ocrPreviewImage) {
           setUploadedImage(state.ocrPreviewImage, 'OCR scan');
@@ -173,19 +175,8 @@ function attachEvents(): void {
   if (ocrForm) {
     ocrForm.addEventListener('submit', (e: Event) => {
       e.preventDefault();
-      const fd = new FormData(ocrForm);
-      const membersRaw = String(fd.get('members') ?? '');
-      updateOcrResult({
-        area: Number(fd.get('area')) || undefined,
-        teamName: String(fd.get('teamName')) || undefined,
-        teamLeader: String(fd.get('teamLeader')) || undefined,
-        members: membersRaw.split(',').map(m => m.trim()).filter(Boolean),
-        totalTables: Number(fd.get('totalTables')) || undefined,
-        tablesL: Number(fd.get('tablesL')) || undefined,
-        tablesS: Number(fd.get('tablesS')) || undefined,
-      });
-      const pin = applyOcrToNewPin();
-      if (pin) showToast(`Area ${pin.area} created from OCR`);
+      // Individual edits are handled via blur or input listeners if needed, 
+      // but for now, the "apply" button handles the bulk action.
     });
   }
 
@@ -244,13 +235,20 @@ async function handleOcrFile(file: File): Promise<void> {
     setOcrProcessing(true, 5, 'Preparing image…');
     const imageUrl = await fileToOcrImageDataUrl(file);
     setOcrProcessing(true, 15, 'Running Tesseract OCR…');
-    const { text, confidence } = await runOcrOnImage(imageUrl, (pct, status) => {
+    const { text, lines } = await runOcrOnImage(imageUrl, (pct, status) => {
       setOcrProcessing(true, Math.max(15, pct), status);
     });
-    const parsed = mergeWithTemplate(parsePinFieldsFromOcr(text));
-    parsed.confidence = confidence;
-    openOcrModal(parsed, imageUrl);
-    showToast(`OCR complete (${Math.round(confidence)}% confidence)`);
+
+    const img = new Image();
+    img.src = imageUrl;
+    await new Promise(r => img.onload = r);
+
+    const { parseMultiplePinsFromOcr, calculateSuggestedBounds } = await import('./ocr');
+    const results = parseMultiplePinsFromOcr(lines, img.width, img.height);
+    const suggestedBounds = calculateSuggestedBounds(text);
+    
+    openOcrModal(results, imageUrl, suggestedBounds);
+    showToast(`OCR complete: ${results.length} areas detected${suggestedBounds ? ' with auto-alignment' : ''}`);
   } catch (err) {
     setOcrProcessing(false);
     showToast(err instanceof Error ? err.message : 'OCR failed');

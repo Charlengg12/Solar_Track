@@ -38,6 +38,12 @@ export const statusColors: Record<string, { fill: string; stroke: string }> = {
 
 export const areaPinColor = '#EF9F27';
 
+export const landmarks = [
+  { id: 'gate', name: 'Main Gate', lat: 35.305, lng: -119.015 },
+  { id: 'substation', name: 'Substation A', lat: 35.315, lng: -119.005 },
+  { id: 'office', name: 'Site Office', lat: 35.300, lng: -119.020 }
+];
+
 type RawZone = [string | null, string, number, number, number, string, string];
 
 const rawData: Record<string, RawZone> = {

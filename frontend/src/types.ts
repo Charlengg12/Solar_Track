@@ -27,6 +27,8 @@ export interface AreaPin {
   id: string;
   x: number;
   y: number;
+  w?: number; // width (relative)
+  h?: number; // height (relative)
   area: number;
   teamName: string;
   teamLeader: string;
@@ -51,6 +53,10 @@ export interface OcrExtractedPin {
   totalTables?: number;
   tablesL?: number;
   tablesS?: number;
+  x?: number; // relative x (0-1)
+  y?: number; // relative y (0-1)
+  w?: number; // relative width
+  h?: number; // relative height
 }
 
 export interface AppState {
@@ -72,6 +78,7 @@ export interface AppState {
   ocrProgress: number;
   ocrStatus: string;
   ocrModalOpen: boolean;
-  ocrResult: OcrExtractedPin | null;
+  ocrResults: OcrExtractedPin[];
   ocrPreviewImage: string | null;
+  suggestedBounds: [number, number, number, number] | null; // [minLat, minLng, maxLat, maxLng]
 }

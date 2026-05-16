@@ -1,6 +1,6 @@
 import { teams } from './data';
 import { state, getSelectedPin } from './state';
-import type { AreaPin, OcrExtractedPin } from './types';
+import type { AreaPin } from './types';
 
 function legendHTML(): string {
   return `
@@ -60,7 +60,7 @@ export function renderAppShell(): string {
       </div>
       ${renderTableSection()}
       ${renderOcrOverlay()}
-      ${state.ocrModalOpen && state.ocrResult ? renderOcrModal(state.ocrResult) : ''}
+      ${state.ocrModalOpen ? renderOcrModal() : ''}
     </div>
 
     <!-- User Mode -->
@@ -271,43 +271,44 @@ function renderOcrOverlay(): string {
     </div>`;
 }
 
-function renderOcrModal(r: OcrExtractedPin): string {
-  const conf = r.confidence != null ? `${Math.round(r.confidence)}% confidence` : '';
-  const members = (r.members ?? []).map(m => `<li>= ${m}</li>`).join('') || '<li class="muted">No members detected</li>';
+function renderOcrModal(): string {
+  const results = state.ocrResults;
+  const count = results.length;
+  
   return `
     <div class="ocr-modal-backdrop" id="ocr-modal-backdrop">
-      <div class="ocr-modal" id="ocr-modal-panel">
-        <div class="modal-title">OCR results</div>
-        <div class="modal-subtitle">${conf} — review and apply to a new area pin</div>
-        ${state.ocrPreviewImage ? `<img class="ocr-preview-thumb" src="${state.ocrPreviewImage}" alt="Scanned preview" />` : ''}
-        <form id="ocr-form" class="pin-form">
-          <label class="pin-field"><span>Area</span><input name="area" type="number" value="${r.area ?? ''}" min="1" /></label>
-          <label class="pin-field"><span>Team Name</span><input name="teamName" value="${r.teamName ?? ''}" /></label>
-          <label class="pin-field"><span>Team Leader</span><input name="teamLeader" value="${r.teamLeader ?? ''}" /></label>
-          <label class="pin-field"><span>Members (comma-separated)</span><input name="members" value="${(r.members ?? []).join(', ')}" /></label>
-          <label class="pin-field"><span>Total Tables</span><input name="totalTables" type="number" value="${r.totalTables ?? ''}" min="0" /></label>
-          <div class="pin-tables-row">
-            <label class="pin-field"><span>-L-</span><input name="tablesL" type="number" value="${r.tablesL ?? ''}" min="0" /></label>
-            <label class="pin-field"><span>-S-</span><input name="tablesS" type="number" value="${r.tablesS ?? ''}" min="0" /></label>
-          </div>
-          <details class="ocr-raw-details">
-            <summary>Raw OCR text</summary>
-            <pre class="ocr-raw-text">${escapeHtml(r.rawText.slice(0, 4000))}</pre>
-          </details>
-          <ul class="pin-members-list ocr-members-preview">${members}</ul>
-          <div class="modal-actions">
-            <button type="button" class="modal-action cancel" data-action="close-ocr-modal">Cancel</button>
-            <button type="button" class="modal-action" data-action="ocr-set-background">Use as map</button>
-            <button type="submit" class="modal-action save">Apply as area pin</button>
-          </div>
-        </form>
+      <div class="ocr-modal multi-ocr-modal" id="ocr-modal-panel">
+        <div class="modal-title">OCR scan results</div>
+        <div class="modal-subtitle">Detected ${count} areas. Review the data and spatial placement below.</div>
+        
+        <div class="ocr-results-scroll">
+          ${results.map((r, i) => `
+            <div class="ocr-result-card" data-index="${i}">
+              <div class="ocr-card-header">
+                <span class="ocr-card-tag">Area ${r.area ?? '?'}</span>
+                <span class="ocr-card-coords">Pos: ${r.x ? Math.round(r.x * 100) : '?'}, ${r.y ? Math.round(r.y * 100) : '?'}</span>
+              </div>
+              <div class="ocr-card-grid">
+                <label class="pin-field"><span>Team</span><input type="text" data-field="teamName" value="${r.teamName ?? ''}" /></label>
+                <label class="pin-field"><span>Leader</span><input type="text" data-field="teamLeader" value="${r.teamLeader ?? ''}" /></label>
+                <label class="pin-field"><span>Tables</span><input type="number" data-field="totalTables" value="${r.totalTables ?? 0}" /></label>
+                <label class="pin-field"><span>-L-</span><input type="number" data-field="tablesL" value="${r.tablesL ?? 0}" /></label>
+                <label class="pin-field"><span>-S-</span><input type="number" data-field="tablesS" value="${r.tablesS ?? 0}" /></label>
+                <label class="pin-field full-width"><span>Members</span><input type="text" data-field="members" value="${(r.members ?? []).join(', ')}" /></label>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="modal-action cancel" data-action="close-ocr-modal">Discard</button>
+          <button type="button" class="modal-action" data-action="ocr-set-background">Use map as background</button>
+          <button type="button" class="modal-action save" data-action="ocr-apply">Apply ${count} pins to map</button>
+        </div>
       </div>
     </div>`;
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
 
 export function attachOcrModalListeners(close: () => void): void {
   const backdrop = document.getElementById('ocr-modal-backdrop');

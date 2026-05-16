@@ -22,8 +22,9 @@ export const state: AppState = {
   ocrProgress: 0,
   ocrStatus: '',
   ocrModalOpen: false,
-  ocrResult: null,
+  ocrResults: [],
   ocrPreviewImage: null,
+  suggestedBounds: null,
 };
 
 type Listener = () => void;
@@ -169,9 +170,10 @@ export function updateTeamName(id: string, name: string): void {
   }
 }
 
-export function openOcrModal(result: OcrExtractedPin, previewImage: string | null): void {
-  state.ocrResult = result;
+export function openOcrModal(results: OcrExtractedPin[], previewImage: string | null, suggestedBounds: [number, number, number, number] | null = null): void {
+  state.ocrResults = results;
   state.ocrPreviewImage = previewImage;
+  state.suggestedBounds = suggestedBounds;
   state.ocrModalOpen = true;
   state.ocrProcessing = false;
   notify();
@@ -179,37 +181,40 @@ export function openOcrModal(result: OcrExtractedPin, previewImage: string | nul
 
 export function closeOcrModal(): void {
   state.ocrModalOpen = false;
-  state.ocrResult = null;
+  state.ocrResults = [];
   state.ocrPreviewImage = null;
   notify();
 }
 
-export function applyOcrToNewPin(x = 270, y = 140): AreaPin | null {
-  const r = state.ocrResult;
-  if (!r) return null;
-  const area = r.area ?? getNextAreaNumber(state.pins);
-  const pin: AreaPin = {
-    id: `area-${area}-${Date.now()}`,
-    x,
-    y,
-    area,
-    teamName: r.teamName ?? 'ALPHA',
-    teamLeader: r.teamLeader ?? '',
-    members: r.members?.length ? r.members : [],
-    totalTables: r.totalTables ?? 0,
-    tablesL: r.tablesL ?? 0,
-    tablesS: r.tablesS ?? 0,
-  };
-  state.pins.push(pin);
-  state.selectedPinId = pin.id;
+export function applyOcrPins(): AreaPin[] {
+  const results = state.ocrResults;
+  if (!results.length) return [];
+  
+  const newPins: AreaPin[] = results.map(r => {
+    const area = r.area ?? getNextAreaNumber(state.pins);
+    return {
+      id: `area-${area}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      x: r.x ?? 0.5,
+      y: r.y ?? 0.5,
+      area,
+      teamName: r.teamName ?? 'ALPHA',
+      teamLeader: r.teamLeader ?? '',
+      members: r.members?.length ? r.members : [],
+      totalTables: r.totalTables ?? 0,
+      tablesL: r.tablesL ?? 0,
+      tablesS: r.tablesS ?? 0,
+    };
+  });
+
+  state.pins.push(...newPins);
   state.ocrModalOpen = false;
-  state.ocrResult = null;
+  state.ocrResults = [];
   notify();
-  return pin;
+  return newPins;
 }
 
-export function updateOcrResult(patch: Partial<OcrExtractedPin>): void {
-  if (!state.ocrResult) return;
-  state.ocrResult = { ...state.ocrResult, ...patch };
+export function updateOcrResult(index: number, patch: Partial<OcrExtractedPin>): void {
+  if (!state.ocrResults[index]) return;
+  state.ocrResults[index] = { ...state.ocrResults[index], ...patch };
   notify();
 }

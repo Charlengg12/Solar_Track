@@ -857,3 +857,121 @@ th.right { text-align: right; }
   outline-offset: 2px;
 }
 
+
+/* Multi-OCR Modal & Results */
+.multi-ocr-modal {
+  width: 95vw;
+  max-width: 900px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ocr-results-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 10px;
+  margin: 15px 0;
+  border: 1px solid var(--border-subtle);
+  background: rgba(0,0,0,0.2);
+  border-radius: 4px;
+}
+
+.ocr-result-card {
+  background: #1a253a;
+  border: 1px solid var(--border-faint);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s;
+}
+
+.ocr-result-card:hover {
+  border-color: var(--accent);
+}
+
+.ocr-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+}
+
+.ocr-card-tag {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.ocr-card-coords {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.ocr-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.full-width {
+  grid-column: span 2;
+}
+
+/* Modal Layout Tweaks */
+.assign-modal.pin-detail-modal {
+  width: 340px;
+}
+
+/* Editable Map Blocks */
+.block-content-icon {
+  pointer-events: none;
+}
+
+.block-label {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(4px);
+  padding: 4px 8px;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  pointer-events: none;
+  min-width: 70px;
+}
+
+.block-id {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.block-team {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.block-tables {
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.editable-block:hover {
+  fill-opacity: 0.5 !important;
+  cursor: pointer;
+}
