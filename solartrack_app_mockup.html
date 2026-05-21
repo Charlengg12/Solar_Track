@@ -1,0 +1,606 @@
+
+<h2 class="sr-only">SolarTrack app mockup — admin view with interactive map, team assignment, pin placement, upload, and tables; user view with map/table toggle and legend</h2>
+
+<svg style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+  <defs>
+    <pattern id="grid-bg" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="0.5"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div id="app" style="border-radius:var(--border-radius-lg);overflow:hidden;background:#0e1420;color:#e2e8f0;display:flex;flex-direction:column;border:0.5px solid rgba(255,255,255,0.1);">
+
+  <div style="background:#080d18;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.07);">
+    <div style="display:flex;align-items:center;gap:9px;">
+      <div style="width:28px;height:28px;background:#EF9F27;border-radius:7px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-sun" style="font-size:16px;color:#3a1500;" aria-hidden="true"></i>
+      </div>
+      <span style="font-size:14px;font-weight:500;letter-spacing:0.5px;font-family:monospace;color:#f1f5f9;">SolarTrack</span>
+    </div>
+    <div style="display:flex;gap:2px;background:rgba(255,255,255,0.06);border-radius:8px;padding:3px;">
+      <button onclick="setMode('admin')" id="btn-admin" style="padding:4px 13px;font-size:11px;border:none;border-radius:6px;cursor:pointer;font-family:inherit;background:#EF9F27;color:#1a0800;font-weight:500;">Admin</button>
+      <button onclick="setMode('user')" id="btn-user" style="padding:4px 13px;font-size:11px;border:none;border-radius:6px;cursor:pointer;font-family:inherit;background:transparent;color:#64748b;">User</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;font-size:15px;color:#334155;">
+      <i class="ti ti-wifi" aria-hidden="true"></i>
+      <i class="ti ti-battery-2" aria-hidden="true"></i>
+    </div>
+  </div>
+
+  <div id="admin-mode" style="display:flex;flex-direction:column;">
+    <div style="background:#111827;padding:7px 12px;display:flex;gap:7px;align-items:center;border-bottom:1px solid rgba(255,255,255,0.05);">
+      <button onclick="triggerUpload()" style="display:flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(239,159,39,0.12);border:1px solid rgba(239,159,39,0.35);color:#EF9F27;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">
+        <i class="ti ti-upload" style="font-size:13px;" aria-hidden="true"></i> Upload Map
+      </button>
+      <button onclick="togglePinMode()" id="btn-pin" style="display:flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);color:#64748b;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">
+        <i class="ti ti-map-pin" style="font-size:13px;" aria-hidden="true"></i> Add Pin
+      </button>
+      <button onclick="toggleSelectMode()" id="btn-select" style="display:flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);color:#64748b;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">
+        <i class="ti ti-hand-click" style="font-size:13px;" aria-hidden="true"></i> Select Zone
+      </button>
+      <div style="flex:1"></div>
+      <button onclick="toggleAdminLegend()" style="display:flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);color:#64748b;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">
+        <i class="ti ti-list-details" style="font-size:13px;" aria-hidden="true"></i> Legend
+      </button>
+    </div>
+
+    <div style="display:flex;">
+      <div style="flex:1;position:relative;overflow:hidden;">
+        <svg id="admin-map" viewBox="0 0 540 275" width="100%" height="275" style="display:block;cursor:default;" onclick="handleMapClick(event)">
+          <rect width="540" height="275" fill="#080d18"/>
+          <rect width="540" height="275" fill="url(#grid-bg)"/>
+          <g id="uploaded-img-g"></g>
+          <g id="zones-g"></g>
+          <g id="pins-g"></g>
+        </svg>
+
+        <div id="admin-legend" style="display:none;position:absolute;top:8px;right:8px;background:rgba(6,10,20,0.97);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px;min-width:128px;z-index:6;">
+          <div style="font-size:9px;font-weight:500;color:#475569;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Legend</div>
+          <div style="display:flex;flex-direction:column;gap:5px;font-size:11px;color:#94a3b8;">
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#1a3a28;border:1px solid #22c55e;flex-shrink:0"></div>Active</div>
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#1a2540;border:1px solid #3b82f6;flex-shrink:0"></div>Assigned</div>
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#2a1a05;border:1px solid #EF9F27;flex-shrink:0"></div>Maintenance</div>
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#2a1010;border:1px solid #ef4444;flex-shrink:0"></div>Offline</div>
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#1a1f2e;border:1px solid #334155;flex-shrink:0"></div>Unassigned</div>
+          </div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">
+            <div style="font-size:9px;font-weight:500;color:#475569;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Pins</div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#94a3b8;">
+              <div style="display:flex;align-items:center;gap:7px;"><div style="width:8px;height:8px;border-radius:50%;background:#EF9F27;flex-shrink:0"></div>Inspection</div>
+              <div style="display:flex;align-items:center;gap:7px;"><div style="width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0"></div>Issue</div>
+              <div style="display:flex;align-items:center;gap:7px;"><div style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0"></div>Checkpoint</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mode-ind" style="display:none;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);padding:3px 13px;border-radius:20px;font-size:10px;white-space:nowrap;pointer-events:none;"></div>
+
+        <div id="pin-selector" style="display:none;position:absolute;bottom:6px;right:8px;background:rgba(6,10,20,0.95);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px;z-index:6;">
+          <div style="font-size:10px;color:#475569;margin-bottom:5px;">Pin type</div>
+          <div style="display:flex;gap:5px;">
+            <button onclick="setPinType('inspection')" id="pt-i" style="padding:3px 8px;font-size:10px;border-radius:5px;border:1px solid #EF9F27;background:rgba(239,159,39,0.2);color:#EF9F27;cursor:pointer;font-family:inherit;">Inspect</button>
+            <button onclick="setPinType('issue')" id="pt-s" style="padding:3px 8px;font-size:10px;border-radius:5px;border:1px solid rgba(255,255,255,0.09);background:transparent;color:#64748b;cursor:pointer;font-family:inherit;">Issue</button>
+            <button onclick="setPinType('checkpoint')" id="pt-c" style="padding:3px 8px;font-size:10px;border-radius:5px;border:1px solid rgba(255,255,255,0.09);background:transparent;color:#64748b;cursor:pointer;font-family:inherit;">Check</button>
+          </div>
+        </div>
+
+        <div id="assign-modal" style="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#111c2e;border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:16px;min-width:185px;z-index:20;">
+          <div style="font-size:13px;font-weight:500;color:#f1f5f9;margin-bottom:3px;">Zone <span id="modal-zid" style="color:#EF9F27;font-family:monospace;"></span></div>
+          <div style="font-size:11px;color:#475569;margin-bottom:11px;">Assign a team to this area</div>
+          <div id="team-btns" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:5px;">
+            <button onclick="unassignZone()" style="flex:1;padding:6px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);color:#ef4444;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">Unassign</button>
+            <button onclick="closeModal()" style="flex:1;padding:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);color:#475569;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">Cancel</button>
+          </div>
+        </div>
+
+        <div id="zone-tip" style="display:none;position:absolute;background:rgba(6,10,20,0.96);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px;font-size:11px;color:#94a3b8;min-width:140px;max-width:170px;pointer-events:none;z-index:10;"></div>
+      </div>
+
+      <div style="width:136px;background:#0a1020;border-left:1px solid rgba(255,255,255,0.05);padding:10px;overflow-y:auto;max-height:275px;">
+        <div style="font-size:9px;font-weight:500;color:#2d3a50;text-transform:uppercase;letter-spacing:1px;margin-bottom:9px;">Teams</div>
+        <div id="teams-sidebar" style="display:flex;flex-direction:column;gap:7px;"></div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.05);">
+          <div style="font-size:9px;font-weight:500;color:#2d3a50;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;">Summary</div>
+          <div id="zone-stats" style="display:flex;flex-direction:column;gap:4px;font-size:10px;color:#475569;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid rgba(255,255,255,0.05);">
+      <div style="display:flex;background:#080d18;padding:0 12px;">
+        <button onclick="setTable('summary')" id="tab-sum" style="padding:7px 13px;font-size:11px;border:none;border-bottom:2px solid #EF9F27;background:transparent;color:#EF9F27;cursor:pointer;font-family:inherit;">Summary</button>
+        <button onclick="setTable('detail')" id="tab-det" style="padding:7px 13px;font-size:11px;border:none;border-bottom:2px solid transparent;background:transparent;color:#334155;cursor:pointer;font-family:inherit;">Detailed</button>
+        <div style="flex:1"></div>
+        <span id="tbl-count" style="align-self:center;font-size:10px;color:#2d3a50;"></span>
+      </div>
+      <div style="overflow-x:auto;max-height:148px;overflow-y:auto;">
+        <table id="tbl-summary" style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead style="background:#080d18;position:sticky;top:0;">
+            <tr>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Zone</th>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Team</th>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Status</th>
+              <th style="padding:6px 10px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Output kW</th>
+            </tr>
+          </thead>
+          <tbody id="sum-body"></tbody>
+        </table>
+        <table id="tbl-detail" style="display:none;width:100%;border-collapse:collapse;font-size:11px;min-width:580px;">
+          <thead style="background:#080d18;position:sticky;top:0;">
+            <tr>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Zone</th>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Team</th>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Status</th>
+              <th style="padding:6px 10px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">kW</th>
+              <th style="padding:6px 10px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Panels</th>
+              <th style="padding:6px 10px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Efficiency</th>
+              <th style="padding:6px 10px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Temp °C</th>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Last Check</th>
+              <th style="padding:6px 10px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="det-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="user-mode" style="display:none;flex-direction:column;">
+    <div style="background:#111827;padding:7px 12px;display:flex;gap:7px;align-items:center;border-bottom:1px solid rgba(255,255,255,0.05);">
+      <div style="display:flex;gap:2px;background:rgba(255,255,255,0.06);border-radius:8px;padding:3px;">
+        <button onclick="setUserView('map')" id="ubtn-map" style="padding:5px 14px;font-size:11px;border:none;border-radius:6px;cursor:pointer;background:#EF9F27;color:#1a0800;font-weight:500;font-family:inherit;display:flex;align-items:center;gap:5px;">
+          <i class="ti ti-map" style="font-size:12px;" aria-hidden="true"></i> Map
+        </button>
+        <button onclick="setUserView('table')" id="ubtn-table" style="padding:5px 14px;font-size:11px;border:none;border-radius:6px;cursor:pointer;background:transparent;color:#64748b;font-family:inherit;display:flex;align-items:center;gap:5px;">
+          <i class="ti ti-table" style="font-size:12px;" aria-hidden="true"></i> Table
+        </button>
+      </div>
+      <div style="flex:1"></div>
+      <button onclick="toggleUserLegend()" style="display:flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);color:#64748b;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;">
+        <i class="ti ti-list-details" style="font-size:13px;" aria-hidden="true"></i> Legend
+      </button>
+    </div>
+
+    <div id="uview-map" style="position:relative;">
+      <svg id="user-map" viewBox="0 0 680 370" width="100%" height="370" style="display:block;">
+        <rect width="680" height="370" fill="#080d18"/>
+        <rect width="680" height="370" fill="url(#grid-bg)"/>
+        <g id="u-zones-g"></g>
+        <g id="u-pins-g"></g>
+      </svg>
+      <div id="user-legend" style="display:none;position:absolute;top:10px;right:10px;background:rgba(6,10,20,0.97);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px;min-width:128px;z-index:5;">
+        <div style="font-size:9px;font-weight:500;color:#475569;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Legend</div>
+        <div style="display:flex;flex-direction:column;gap:5px;font-size:11px;color:#94a3b8;">
+          <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#1a3a28;border:1px solid #22c55e;flex-shrink:0"></div>Active</div>
+          <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#1a2540;border:1px solid #3b82f6;flex-shrink:0"></div>Assigned</div>
+          <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#2a1a05;border:1px solid #EF9F27;flex-shrink:0"></div>Maintenance</div>
+          <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#2a1010;border:1px solid #ef4444;flex-shrink:0"></div>Offline</div>
+          <div style="display:flex;align-items:center;gap:7px;"><div style="width:10px;height:10px;border-radius:2px;background:#1a1f2e;border:1px solid #334155;flex-shrink:0"></div>Unassigned</div>
+        </div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:9px;font-weight:500;color:#475569;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Pins</div>
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#94a3b8;">
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:8px;height:8px;border-radius:50%;background:#EF9F27;flex-shrink:0"></div>Inspection</div>
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0"></div>Issue</div>
+            <div style="display:flex;align-items:center;gap:7px;"><div style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0"></div>Checkpoint</div>
+          </div>
+        </div>
+      </div>
+      <div id="u-zone-tip" style="display:none;position:absolute;background:rgba(6,10,20,0.96);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px;font-size:11px;color:#94a3b8;min-width:140px;max-width:170px;pointer-events:none;z-index:10;"></div>
+    </div>
+
+    <div id="uview-table" style="display:none;overflow-y:auto;max-height:420px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead style="background:#080d18;position:sticky;top:0;">
+          <tr>
+            <th style="padding:9px 13px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Zone</th>
+            <th style="padding:9px 13px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Team</th>
+            <th style="padding:9px 13px;text-align:left;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Status</th>
+            <th style="padding:9px 13px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Output kW</th>
+            <th style="padding:9px 13px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Efficiency</th>
+            <th style="padding:9px 13px;text-align:right;color:#334155;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.05);">Temp °C</th>
+          </tr>
+        </thead>
+        <tbody id="u-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none;align-items:center;gap:8px;background:#0f2a1c;border:1px solid #1a4a30;color:#4ade80;font-size:11px;padding:7px 14px;">
+    <i class="ti ti-check" aria-hidden="true"></i>
+    <span id="toast-msg"></span>
+  </div>
+</div>
+
+<input type="file" id="file-in" accept="image/*,.svg" style="display:none;" onchange="handleUpload(event)">
+
+<script>
+const teams = [
+  {id:'alpha',name:'Alpha',color:'#3b82f6',bg:'#111e35',dot:'#60a5fa'},
+  {id:'beta', name:'Beta', color:'#22c55e',bg:'#0f2218',dot:'#4ade80'},
+  {id:'gamma',name:'Gamma',color:'#EF9F27',bg:'#261a06',dot:'#fbbf24'},
+  {id:'delta',name:'Delta',color:'#a855f7',bg:'#1e1232',dot:'#c084fc'},
+];
+
+const ROWS='ABCD',COLS='12345';
+const raw = {
+  A1:['alpha','active',145,94,42,'2h ago','Optimal'],
+  A2:['beta','active',138,91,43,'1h ago',''],
+  A3:['gamma','maintenance',72,48,51,'5h ago','Panel cleaning'],
+  A4:['alpha','active',150,97,41,'30m ago','Peak output'],
+  A5:[null,'unassigned',0,0,44,'—',''],
+  B1:['beta','active',141,92,43,'2h ago',''],
+  B2:['delta','assigned',129,86,45,'3h ago',''],
+  B3:['gamma','offline',0,0,47,'8h ago','Inverter fault'],
+  B4:['alpha','active',148,96,42,'1h ago',''],
+  B5:['beta','active',135,89,44,'2h ago',''],
+  C1:['delta','active',143,93,43,'1h ago',''],
+  C2:[null,'unassigned',0,0,45,'—',''],
+  C3:['alpha','assigned',128,85,46,'4h ago',''],
+  C4:['gamma','maintenance',65,43,53,'6h ago','Wiring check'],
+  C5:['beta','active',140,92,43,'1h ago',''],
+  D1:['alpha','active',147,95,42,'30m ago','Optimal'],
+  D2:['delta','offline',0,0,49,'12h ago','Grid fault'],
+  D3:['beta','active',136,90,44,'2h ago',''],
+  D4:[null,'unassigned',0,0,45,'—',''],
+  D5:['gamma','active',142,93,43,'1h ago',''],
+};
+
+let zones={};
+'ABCD'.split('').forEach(r=>'12345'.split('').forEach(c=>{
+  const id=r+c,d=raw[id];
+  zones[id]={id,team:d[0],status:d[1],output:d[2],efficiency:d[3],temp:d[4],lastCheck:d[5],notes:d[6],panels:48};
+}));
+
+let pins=[
+  {x:162,y:82,type:'inspection',label:'Panel check #1'},
+  {x:418,y:158,type:'issue',label:'Module fault'},
+  {x:80,y:222,type:'checkpoint',label:'Routine check'},
+];
+
+let pinMode=false,selectMode=false,selectedZone=null;
+let curPinType='inspection',curTable='summary',userView='map';
+let adminLegOpen=false,userLegOpen=false,pinCount=pins.length;
+
+const sColors={
+  active:{fill:'#1a3a28',stroke:'#22c55e'},
+  assigned:{fill:'#1a2540',stroke:'#3b82f6'},
+  maintenance:{fill:'#2a1a05',stroke:'#EF9F27'},
+  offline:{fill:'#2a1010',stroke:'#ef4444'},
+  unassigned:{fill:'#191f30',stroke:'#2d3a50'},
+};
+const pColors={inspection:'#EF9F27',issue:'#ef4444',checkpoint:'#22c55e'};
+
+function getTeam(id){return teams.find(t=>t.id===id)||null;}
+
+function zonePos(id,vbw,vbh){
+  const col='12345'.indexOf(id[1]),row='ABCD'.indexOf(id[0]);
+  const zw=Math.floor((vbw-20)/5)-6,zh=Math.floor((vbh-20)/4)-6;
+  return{x:10+col*(zw+6),y:10+row*(zh+6),w:zw,h:zh};
+}
+
+function drawPanelLines(x,y,w,h,stroke){
+  let s='';
+  const rows=3,ph=Math.floor((h-10)/rows);
+  for(let r=0;r<rows;r++){
+    const py=y+5+r*(ph+2);
+    s+=`<rect x="${x+4}" y="${py}" width="${w-8}" height="${ph}" fill="none" stroke="${stroke}" stroke-opacity="0.18" stroke-width="0.5" rx="1"/>`;
+    s+=`<line x1="${x+4}" y1="${py+ph/2}" x2="${x+w-4}" y2="${py+ph/2}" stroke="${stroke}" stroke-opacity="0.12" stroke-width="0.5"/>`;
+  }
+  return s;
+}
+
+function renderZoneSVG(zone,vbw,vbh,isUser){
+  const{id,status,team,output,efficiency}=zone;
+  const p=zonePos(id,vbw,vbh);
+  const{x,y,w,h}=p;
+  const c=sColors[status]||sColors.unassigned;
+  const t=getTeam(team);
+  const tc=t?t.color:'#2d3a50';
+  const isSel=selectedZone===id&&!isUser;
+  const fs=w<80?8:9;
+  const clickAttr=isUser?`onmouseenter="showUserTip('${id}',event)" onmouseleave="hideUserTip()"`:
+    `onclick="handleZoneClick('${id}',event)" onmouseenter="showAdminTip('${id}',event)" onmouseleave="hideAdminTip()"`;
+  return`<g class="zone" ${clickAttr} style="cursor:${isUser?'default':'pointer'}">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c.fill}" stroke="${isSel?'#fff':c.stroke}" stroke-width="${isSel?1.5:0.7}"/>
+    ${drawPanelLines(x,y,w,h,c.stroke)}
+    ${t?`<rect x="${x}" y="${y}" width="2.5" height="${h}" rx="1" fill="${tc}" opacity="0.85"/>`:''}
+    <text x="${x+w/2}" y="${y+h/2-3}" text-anchor="middle" font-size="${fs}" font-weight="500" fill="${c.stroke}" font-family="monospace">${id}</text>
+    ${output>0?`<text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle" font-size="${fs-1}" fill="${c.stroke}" opacity="0.65" font-family="monospace">${output}kW</text>`:''}
+    ${status==='offline'?`<text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle" font-size="${fs-1}" fill="#ef4444" opacity="0.75" font-family="monospace">OFFLINE</text>`:''}
+    ${status==='maintenance'?`<text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle" font-size="${fs-1}" fill="#EF9F27" opacity="0.65" font-family="monospace">MAINT.</text>`:''}
+  </g>`;
+}
+
+function renderPinSVG(pin,sx,sy){
+  const{x,y,type,label}=pin;
+  const col=pColors[type]||'#EF9F27';
+  const px=x*sx,py=y*sy;
+  return`<g title="${label}">
+    <line x1="${px}" y1="${py}" x2="${px}" y2="${py+13}" stroke="${col}" stroke-width="1.5" opacity="0.8"/>
+    <circle cx="${px}" cy="${py}" r="7" fill="${col}" opacity="0.2"/>
+    <circle cx="${px}" cy="${py}" r="4.5" fill="${col}" opacity="0.95"/>
+  </g>`;
+}
+
+function renderMap(){
+  const zg=document.getElementById('zones-g'),pg=document.getElementById('pins-g');
+  if(!zg||!pg)return;
+  zg.innerHTML=Object.values(zones).map(z=>renderZoneSVG(z,540,275,false)).join('');
+  pg.innerHTML=pins.map(p=>renderPinSVG(p,1,1)).join('');
+}
+
+function renderUserMap(){
+  const zg=document.getElementById('u-zones-g'),pg=document.getElementById('u-pins-g');
+  if(!zg||!pg)return;
+  zg.innerHTML=Object.values(zones).map(z=>renderZoneSVG(z,680,370,true)).join('');
+  const sx=680/540,sy=370/275;
+  pg.innerHTML=pins.map(p=>renderPinSVG(p,sx,sy)).join('');
+}
+
+function badge(status){
+  const m={
+    active:{bg:'rgba(34,197,94,0.1)',c:'#22c55e',l:'Active'},
+    assigned:{bg:'rgba(59,130,246,0.1)',c:'#3b82f6',l:'Assigned'},
+    maintenance:{bg:'rgba(239,159,39,0.1)',c:'#EF9F27',l:'Maintenance'},
+    offline:{bg:'rgba(239,68,68,0.1)',c:'#ef4444',l:'Offline'},
+    unassigned:{bg:'rgba(45,58,80,0.15)',c:'#475569',l:'Unassigned'},
+  };
+  const b=m[status]||m.unassigned;
+  return`<span style="padding:2px 7px;border-radius:4px;background:${b.bg};color:${b.c};font-size:10px;">${b.l}</span>`;
+}
+
+function renderTables(){
+  const zl=Object.values(zones);
+  document.getElementById('sum-body').innerHTML=zl.map((z,i)=>{
+    const t=getTeam(z.team);
+    return`<tr style="background:${i%2?'rgba(255,255,255,0.013)':'transparent'}">
+      <td style="padding:5px 10px;color:#64748b;font-family:monospace;font-size:11px;">${z.id}</td>
+      <td style="padding:5px 10px;">${t?`<span style="color:${t.color};font-size:11px;">${t.name}</span>`:`<span style="color:#2d3a50;font-size:11px;">—</span>`}</td>
+      <td style="padding:5px 10px;">${badge(z.status)}</td>
+      <td style="padding:5px 10px;text-align:right;color:${z.output>0?'#94a3b8':'#2d3a50'};font-family:monospace;font-size:11px;">${z.output>0?z.output:'—'}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('det-body').innerHTML=zl.map((z,i)=>{
+    const t=getTeam(z.team);
+    return`<tr style="background:${i%2?'rgba(255,255,255,0.013)':'transparent'}">
+      <td style="padding:5px 10px;color:#64748b;font-family:monospace;font-size:11px;">${z.id}</td>
+      <td style="padding:5px 10px;">${t?`<span style="color:${t.color};font-size:11px;">${t.name}</span>`:`<span style="color:#2d3a50;font-size:11px;">—</span>`}</td>
+      <td style="padding:5px 10px;">${badge(z.status)}</td>
+      <td style="padding:5px 10px;text-align:right;color:${z.output>0?'#22c55e':'#2d3a50'};font-family:monospace;font-size:11px;">${z.output>0?z.output:'—'}</td>
+      <td style="padding:5px 10px;text-align:right;color:#475569;font-family:monospace;font-size:11px;">${z.panels}</td>
+      <td style="padding:5px 10px;text-align:right;font-family:monospace;font-size:11px;color:${z.efficiency>=85?'#22c55e':z.efficiency>0?'#EF9F27':'#2d3a50'}">${z.efficiency>0?z.efficiency+'%':'—'}</td>
+      <td style="padding:5px 10px;text-align:right;color:#475569;font-family:monospace;font-size:11px;">${z.temp}</td>
+      <td style="padding:5px 10px;color:#334155;font-size:11px;">${z.lastCheck}</td>
+      <td style="padding:5px 10px;color:#334155;font-size:11px;">${z.notes||'—'}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('u-tbody').innerHTML=zl.map((z,i)=>{
+    const t=getTeam(z.team);
+    return`<tr style="background:${i%2?'rgba(255,255,255,0.013)':'transparent'}">
+      <td style="padding:8px 13px;color:#64748b;font-family:monospace;">${z.id}</td>
+      <td style="padding:8px 13px;">${t?`<span style="color:${t.color};">${t.name}</span>`:`<span style="color:#2d3a50;">—</span>`}</td>
+      <td style="padding:8px 13px;">${badge(z.status)}</td>
+      <td style="padding:8px 13px;text-align:right;color:${z.output>0?'#94a3b8':'#2d3a50'};font-family:monospace;">${z.output>0?z.output:'—'}</td>
+      <td style="padding:8px 13px;text-align:right;font-family:monospace;color:${z.efficiency>=85?'#22c55e':z.efficiency>0?'#EF9F27':'#2d3a50'}">${z.efficiency>0?z.efficiency+'%':'—'}</td>
+      <td style="padding:8px 13px;text-align:right;color:#475569;font-family:monospace;">${z.temp}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tbl-count').textContent=`${zl.length} zones`;
+}
+
+function renderSidebar(){
+  document.getElementById('teams-sidebar').innerHTML=teams.map(t=>{
+    const cnt=Object.values(zones).filter(z=>z.team===t.id).length;
+    const act=Object.values(zones).filter(z=>z.team===t.id&&z.status==='active').length;
+    return`<div style="background:${t.bg};border:1px solid ${t.color}22;border-radius:6px;padding:8px;cursor:pointer;" onclick="toast('${t.name}: ${cnt} zones, ${act} active')">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+        <div style="width:7px;height:7px;border-radius:50%;background:${t.color};flex-shrink:0;"></div>
+        <span style="font-size:11px;font-weight:500;color:${t.color};">${t.name}</span>
+      </div>
+      <div style="font-size:10px;color:#334155;">${cnt} zones · ${act} active</div>
+    </div>`;
+  }).join('');
+  const total=Object.keys(zones).length;
+  const active=Object.values(zones).filter(z=>z.status==='active').length;
+  const offline=Object.values(zones).filter(z=>z.status==='offline').length;
+  const maint=Object.values(zones).filter(z=>z.status==='maintenance').length;
+  const totalKW=Object.values(zones).reduce((s,z)=>s+z.output,0);
+  document.getElementById('zone-stats').innerHTML=`
+    <div style="display:flex;justify-content:space-between;"><span>Active</span><span style="color:#22c55e;">${active}/${total}</span></div>
+    <div style="display:flex;justify-content:space-between;"><span>Offline</span><span style="color:#ef4444;">${offline}</span></div>
+    <div style="display:flex;justify-content:space-between;"><span>Maintenance</span><span style="color:#EF9F27;">${maint}</span></div>
+    <div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span>Total</span><span style="color:#64748b;">${totalKW} kW</span></div>
+  `;
+}
+
+function getSVGCoords(svgId,event){
+  const svg=document.getElementById(svgId);
+  const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
+  return{x:(event.clientX-r.left)*(vb.width/r.width),y:(event.clientY-r.top)*(vb.height/r.height)};
+}
+
+function setMode(m){
+  const isAdmin=m==='admin';
+  document.getElementById('admin-mode').style.display=isAdmin?'flex':'none';
+  document.getElementById('user-mode').style.display=isAdmin?'none':'flex';
+  const ba=document.getElementById('btn-admin'),bu=document.getElementById('btn-user');
+  ba.style.background=isAdmin?'#EF9F27':'transparent'; ba.style.color=isAdmin?'#1a0800':'#64748b';
+  bu.style.background=!isAdmin?'#EF9F27':'transparent'; bu.style.color=!isAdmin?'#1a0800':'#64748b';
+  if(!isAdmin){renderUserMap();}
+}
+
+function togglePinMode(){
+  if(selectMode)toggleSelectMode();
+  pinMode=!pinMode;
+  const btn=document.getElementById('btn-pin'),ind=document.getElementById('mode-ind'),ps=document.getElementById('pin-selector');
+  if(pinMode){
+    btn.style.background='rgba(239,159,39,0.12)';btn.style.borderColor='rgba(239,159,39,0.35)';btn.style.color='#EF9F27';
+    ind.style.cssText='display:block;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);padding:3px 13px;border-radius:20px;font-size:10px;white-space:nowrap;pointer-events:none;background:rgba(239,159,39,0.15);border:1px solid rgba(239,159,39,0.35);color:#EF9F27;';
+    ind.textContent='Click map to place pin';ps.style.display='block';
+    document.getElementById('admin-map').style.cursor='crosshair';
+  }else{
+    btn.style.background='rgba(255,255,255,0.04)';btn.style.borderColor='rgba(255,255,255,0.09)';btn.style.color='#64748b';
+    ind.style.display='none';ps.style.display='none';
+    document.getElementById('admin-map').style.cursor='default';
+  }
+}
+
+function toggleSelectMode(){
+  if(pinMode)togglePinMode();
+  selectMode=!selectMode;
+  const btn=document.getElementById('btn-select'),ind=document.getElementById('mode-ind');
+  if(selectMode){
+    btn.style.background='rgba(59,130,246,0.12)';btn.style.borderColor='rgba(59,130,246,0.35)';btn.style.color='#3b82f6';
+    ind.style.cssText='display:block;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);padding:3px 13px;border-radius:20px;font-size:10px;white-space:nowrap;pointer-events:none;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.35);color:#3b82f6;';
+    ind.textContent='Click a zone to assign team';
+    document.getElementById('admin-map').style.cursor='pointer';
+  }else{
+    btn.style.background='rgba(255,255,255,0.04)';btn.style.borderColor='rgba(255,255,255,0.09)';btn.style.color='#64748b';
+    ind.style.display='none';document.getElementById('admin-map').style.cursor='default';
+  }
+}
+
+function setPinType(type){
+  curPinType=type;
+  const map={inspection:'i',issue:'s',checkpoint:'c'};
+  const cols={inspection:'#EF9F27',issue:'#ef4444',checkpoint:'#22c55e'};
+  ['inspection','issue','checkpoint'].forEach(tp=>{
+    const el=document.getElementById('pt-'+map[tp]);if(!el)return;
+    if(tp===type){el.style.borderColor=cols[tp];el.style.background=cols[tp]+'30';el.style.color=cols[tp];}
+    else{el.style.borderColor='rgba(255,255,255,0.09)';el.style.background='transparent';el.style.color='#64748b';}
+  });
+}
+
+function handleMapClick(e){
+  if(!pinMode)return;
+  const{x,y}=getSVGCoords('admin-map',e);
+  const lbl=curPinType.charAt(0).toUpperCase()+curPinType.slice(1)+' #'+(++pinCount);
+  pins.push({x,y,type:curPinType,label:lbl});
+  renderMap();toast('Pin added: '+lbl);
+}
+
+function handleZoneClick(id,e){
+  if(pinMode){return;}
+  e.stopPropagation();
+  selectedZone=id;
+  const zone=zones[id];
+  document.getElementById('modal-zid').textContent=id;
+  document.getElementById('team-btns').innerHTML=teams.map(t=>`
+    <button onclick="assignTeam('${id}','${t.id}')" style="width:100%;padding:6px 10px;text-align:left;border-radius:6px;border:1px solid ${t.color}33;background:${t.bg};color:${t.color};font-size:11px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:8px;">
+      <div style="width:7px;height:7px;border-radius:50%;background:${t.color};flex-shrink:0;"></div>${t.name}${zone.team===t.id?' ✓':''}
+    </button>`).join('');
+  document.getElementById('assign-modal').style.display='block';
+}
+
+function assignTeam(zid,tid){
+  zones[zid].team=tid;
+  if(zones[zid].status==='unassigned')zones[zid].status='assigned';
+  closeModal();renderMap();renderTables();renderSidebar();
+  toast(`Zone ${zid} → ${getTeam(tid).name}`);selectedZone=null;
+}
+
+function unassignZone(){
+  if(selectedZone){
+    zones[selectedZone].team=null;zones[selectedZone].status='unassigned';
+    closeModal();renderMap();renderTables();renderSidebar();
+    toast(`Zone ${selectedZone} unassigned`);selectedZone=null;
+  }
+}
+
+function closeModal(){document.getElementById('assign-modal').style.display='none';}
+
+function showAdminTip(id,e){
+  if(pinMode||selectMode)return;
+  const z=zones[id];if(!z)return;
+  const t=getTeam(z.team);
+  const svg=document.getElementById('admin-map'),r=svg.getBoundingClientRect();
+  const con=svg.parentElement,cr=con.getBoundingClientRect();
+  const vb=svg.viewBox.baseVal,sx=r.width/vb.width,sy=r.height/vb.height;
+  const pos=zonePos(id,540,275);
+  const tip=document.getElementById('zone-tip');
+  tip.innerHTML=`<div style="font-weight:500;font-size:12px;color:#f1f5f9;margin-bottom:5px;">Zone ${id}</div>
+    <div>Team: <span style="color:${t?t.color:'#475569'}">${t?t.name:'Unassigned'}</span></div>
+    <div>Status: <span style="color:#64748b;">${z.status}</span></div>
+    ${z.output>0?`<div>Output: <span style="color:#22c55e;">${z.output} kW</span></div>`:''}
+    ${z.efficiency>0?`<div>Efficiency: <span style="color:#94a3b8;">${z.efficiency}%</span></div>`:''}
+    ${z.notes?`<div style="margin-top:4px;color:#334155;font-size:10px;">${z.notes}</div>`:''}`;
+  tip.style.left=Math.max(0,Math.min((pos.x+pos.w/2)*sx-70,260))+'px';
+  tip.style.top=((pos.y+pos.h)*sy+4)+'px';
+  tip.style.display='block';
+}
+function hideAdminTip(){document.getElementById('zone-tip').style.display='none';}
+
+function showUserTip(id,e){
+  const z=zones[id];if(!z)return;
+  const t=getTeam(z.team);
+  const svg=document.getElementById('user-map'),r=svg.getBoundingClientRect();
+  const vb=svg.viewBox.baseVal,sx=r.width/vb.width,sy=r.height/vb.height;
+  const pos=zonePos(id,680,370);
+  const tip=document.getElementById('u-zone-tip');
+  tip.innerHTML=`<div style="font-weight:500;font-size:12px;color:#f1f5f9;margin-bottom:5px;">Zone ${id}</div>
+    <div>Team: <span style="color:${t?t.color:'#475569'}">${t?t.name:'Unassigned'}</span></div>
+    <div>Status: <span style="color:#64748b;">${z.status}</span></div>
+    ${z.output>0?`<div>Output: <span style="color:#22c55e;">${z.output} kW</span></div>`:''}`;
+  tip.style.left=Math.max(0,Math.min((pos.x+pos.w/2)*sx-70,340))+'px';
+  tip.style.top=((pos.y+pos.h)*sy+4)+'px';
+  tip.style.display='block';
+}
+function hideUserTip(){document.getElementById('u-zone-tip').style.display='none';}
+
+function setTable(t){
+  curTable=t;
+  document.getElementById('tbl-summary').style.display=t==='summary'?'table':'none';
+  document.getElementById('tbl-detail').style.display=t==='detail'?'table':'none';
+  const ts=document.getElementById('tab-sum'),td=document.getElementById('tab-det');
+  ts.style.color=t==='summary'?'#EF9F27':'#334155';ts.style.borderBottomColor=t==='summary'?'#EF9F27':'transparent';
+  td.style.color=t==='detail'?'#EF9F27':'#334155';td.style.borderBottomColor=t==='detail'?'#EF9F27':'transparent';
+}
+
+function setUserView(v){
+  userView=v;
+  document.getElementById('uview-map').style.display=v==='map'?'block':'none';
+  document.getElementById('uview-table').style.display=v==='table'?'block':'none';
+  const bm=document.getElementById('ubtn-map'),bt=document.getElementById('ubtn-table');
+  bm.style.background=v==='map'?'#EF9F27':'transparent';bm.style.color=v==='map'?'#1a0800':'#64748b';
+  bt.style.background=v==='table'?'#EF9F27':'transparent';bt.style.color=v==='table'?'#1a0800':'#64748b';
+}
+
+function toggleAdminLegend(){
+  adminLegOpen=!adminLegOpen;
+  document.getElementById('admin-legend').style.display=adminLegOpen?'block':'none';
+}
+function toggleUserLegend(){
+  userLegOpen=!userLegOpen;
+  document.getElementById('user-legend').style.display=userLegOpen?'block':'none';
+}
+
+function triggerUpload(){document.getElementById('file-in').click();}
+function handleUpload(e){
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=(ev)=>{
+    const svg=document.getElementById('admin-map');
+    let img=document.getElementById('uploaded-bg');
+    if(!img){img=document.createElementNS('http://www.w3.org/2000/svg','image');img.setAttribute('id','uploaded-bg');svg.getElementById?null:null;document.getElementById('uploaded-img-g').innerHTML='';}
+    document.getElementById('uploaded-img-g').innerHTML=`<image href="${ev.target.result}" x="0" y="0" width="540" height="275" opacity="0.25" preserveAspectRatio="xMidYMid slice"/>`;
+    toast(`Map "${f.name}" uploaded as background`);
+  };
+  reader.readAsDataURL(f);
+  e.target.value='';
+}
+
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast'),m=document.getElementById('toast-msg');
+  m.textContent=msg;t.style.display='flex';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none';},3000);
+}
+
+renderMap();renderTables();renderSidebar();
+</script>
